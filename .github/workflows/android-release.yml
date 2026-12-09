@@ -1,0 +1,75 @@
+name: Android release bundle
+
+on:
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.1.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Build debug app for pull requests
+        if: github.event_name == 'pull_request'
+        run: gradle --no-daemon -p android assembleDebug
+
+      - name: Verify release secrets
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LATIELLE_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.LATIELLE_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LATIELLE_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LATIELLE_UPLOAD_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "Missing LATIELLE_UPLOAD_KEYSTORE_BASE64"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "Missing LATIELLE_UPLOAD_STORE_PASSWORD"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing LATIELLE_UPLOAD_KEY_ALIAS"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "Missing LATIELLE_UPLOAD_KEY_PASSWORD"; exit 1; }
+
+      - name: Create temporary upload keystore
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LATIELLE_UPLOAD_KEYSTORE_BASE64 }}
+        run: printf '%s' "$KEYSTORE_BASE64" | base64 --decode > latielle-upload-key.jks
+
+      - name: Build signed Play bundle
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          LATIELLE_UPLOAD_KEYSTORE_PATH: ../latielle-upload-key.jks
+          LATIELLE_UPLOAD_STORE_PASSWORD: ${{ secrets.LATIELLE_UPLOAD_STORE_PASSWORD }}
+          LATIELLE_UPLOAD_KEY_ALIAS: ${{ secrets.LATIELLE_UPLOAD_KEY_ALIAS }}
+          LATIELLE_UPLOAD_KEY_PASSWORD: ${{ secrets.LATIELLE_UPLOAD_KEY_PASSWORD }}
+        run: gradle --no-daemon -p android bundleRelease
+
+      - name: Upload release bundle
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: latielle-market-hub-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
