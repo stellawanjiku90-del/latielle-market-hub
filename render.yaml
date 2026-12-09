@@ -1,6 +1,7 @@
 services:
   - type: web
     name: latielle-market-hub-1
+    branch: main
     runtime: node
     buildCommand: npm install --include=dev --no-audit --no-fund && npm run build
     startCommand: npm start
