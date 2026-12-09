@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+import java.util.Properties
+
+android {
+    namespace 'com.latielle.markethub'
+    compileSdk 36
+    buildToolsVersion '36.1.0'
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        applicationId 'com.base6a0deccf3948ad03a196e434.app'
+        minSdk 23
+        targetSdk 36
+        versionCode 5
+        versionName '2.124641.1'
+    }
+
+    signingConfigs {
+        release {
+            def propsFile = rootProject.file('keystore.properties')
+            def props = new Properties()
+            if (propsFile.exists()) {
+                props.load(new FileInputStream(propsFile))
+            }
+            def keyPath = props['storeFile'] ?: System.getenv('LATIELLE_UPLOAD_KEYSTORE_PATH')
+            def storeSecret = props['storePassword'] ?: System.getenv('LATIELLE_UPLOAD_STORE_PASSWORD')
+            def aliasName = props['keyAlias'] ?: System.getenv('LATIELLE_UPLOAD_KEY_ALIAS')
+            def keySecret = props['keyPassword'] ?: System.getenv('LATIELLE_UPLOAD_KEY_PASSWORD')
+            if (keyPath && storeSecret && aliasName && keySecret) {
+                storeFile file(keyPath)
+                storePassword storeSecret
+                keyAlias aliasName
+                keyPassword keySecret
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.release
+        }
+        debug { }
+    }
+}

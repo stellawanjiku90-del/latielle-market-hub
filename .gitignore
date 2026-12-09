@@ -29,3 +29,10 @@ dist-ssr
 
 .env
 .vite
+
+# Local Android signing material and build outputs
+android/keystore.properties
+android/*.jks
+android/*.keystore
+android/app/build/
+android/.gradle/
