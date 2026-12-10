@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -80,3 +80,14 @@ jobs:
           name: latielle-market-hub-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+
+      - name: Attach raw bundle to a draft release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "latielle-aab-${GITHUB_RUN_ID}" \
+            android/app/build/outputs/bundle/release/app-release.aab \
+            --draft \
+            --title "LATIELLE Play bundle build ${GITHUB_RUN_NUMBER}" \
+            --notes "Signed Android App Bundle for LATIELLE Market Hub. Upload this file to Google Play Console."
