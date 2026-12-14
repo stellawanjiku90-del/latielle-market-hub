@@ -14,43 +14,7 @@ import LocationPicker from "../components/LocationPicker";
 import FileUploader from "../components/FileUploader";
 import SearchableSelect from "../components/SearchableSelect";
 import { KENYA_COUNTIES, getCountyData, getTownsForSubCounty, getAllTownsForCounty } from "../utils/kenyaLocations";
-
-const CATEGORIES = [
-  // Food & Beverage
-  "Restaurant", "Café", "Fast Food / Takeaway", "Bakery", "Butchery", "Juice Bar", "Bar / Pub", "Catering Business",
-  // Retail & Shops
-  "Supermarket", "Grocery Store / Duka", "Boutique / Clothing Store", "Electronics Shop", "Hardware Shop",
-  "Pharmacy / Chemist", "Bookshop", "Furniture Store", "Shoe & Accessories Shop", "Second-Hand Clothes (Mitumba)",
-  "Toy Store", "General Shop",
-  // Hospitality & Tourism
-  "Hotel", "Lodging / Guest House / B&B", "Travel Agency", "Event Planning",
-  // Beauty & Wellness
-  "Salon", "Barbershop", "Spa", "Nail Studio", "Tattoo Studio", "Gym", "Physiotherapy Centre",
-  // Health & Medical
-  "Clinic / Medical Centre", "Dental Clinic", "Optician",
-  // Education
-  "School", "College / Training Centre", "Tutoring Centre", "Daycare / Nursery",
-  // Services
-  "Cyber Café", "Printing & Photocopying", "Laundry / Dry Cleaning", "Water Refilling Station", "Car Wash", "Petrol Station",
-  "Driving School", "Courier & Delivery", "Photography Studio", "Cleaning Services", "Security Services",
-  "Tailoring / Dressmaking", "Welding & Fabrication", "Carpentry / Furniture Making", "Electrical & Plumbing Services",
-  "Mobile Money / Agency Banking", "Salon & Beauty Supplies", "Animal Feeds / Agrovet", "Gas Refilling / Cooking Gas",
-  // Auto
-  "Auto Garage / Repair", "Car Dealership", "Auto Spare Parts", "Motorcycle Dealership", "Tyre Shop",
-  // Financial Services
-  "M-Pesa Agency", "Insurance Agency", "Forex Bureau", "SACCO / Microfinance",
-  // Agriculture & Food Processing
-  "Farm / Agricultural Business", "Poultry Farm", "Fish Business", "Dairy Business", "Flour Mill",
-  "Posho Mill (Maize Milling)", "Animal Feed Production", "Greenhouse / Horticulture", "Cereals & Grains Store",
-  // Real Estate & Construction
-  "Real Estate Agency", "Construction Company", "Interior Design",
-  // Technology
-  "Software / Tech Company", "IT Support", "Phone Repair",
-  // Online Businesses
-  "E-commerce Store", "Social Media Business", "Digital Agency", "Dropshipping Business", "Online Services",
-  // Other
-  "Franchise", "Other",
-];
+import { BUSINESS_CATEGORIES as CATEGORIES } from "../utils/listingOptions";
 const REASON_OPTIONS = [
   "Relocating to another city or country",
   "Retirement",
@@ -89,7 +53,7 @@ const STAFF_TEMPLATES = [
 const GROSS_SALES_RANGES = ["Under KES 50,000", "KES 50,000 - 100,000", "KES 100,000 - 250,000", "KES 250,000 - 500,000", "KES 500,000 - 1,000,000", "Over KES 1,000,000"];
 const NET_SALES_RANGES = ["Under KES 20,000", "KES 20,000 - 50,000", "KES 50,000 - 100,000", "KES 100,000 - 250,000", "KES 250,000 - 500,000", "Over KES 500,000"];
 
-const STEPS = ["Basic Info", "Details", "Confidential", "Review"];
+const STEPS = ["Business", "Photos", "Verification", "Review"];
 const LISTING_FEES = { basic: 2000, featured: 3000, premium: 4000 };
 
 export default function CreateListing() {
@@ -98,6 +62,7 @@ export default function CreateListing() {
   const resumeListingId = searchParams.get("listingId");
   const [user, setUser] = useState(null);
   const [existingListingId, setExistingListingId] = useState(resumeListingId || null);
+  const [existingListingStatus, setExistingListingStatus] = useState(null);
   const [loadingExisting, setLoadingExisting] = useState(Boolean(resumeListingId));
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -123,6 +88,7 @@ export default function CreateListing() {
         const listing = await api.entities.BusinessListing.get(resumeListingId);
         if (!listing || listing.created_by && listing.created_by !== session.phone && listing.seller_id !== session.userId) throw new Error("Listing not found.");
         setExistingListingId(listing.id);
+        setExistingListingStatus(listing.status || null);
         setForm(prev => ({
           ...prev,
           title: listing.title || "", description: listing.description || "", category: listing.category || "",
@@ -156,15 +122,15 @@ export default function CreateListing() {
 
   const validateStep = (s) => {
     if (s === 0) {
+      if (!form.title.trim()) { toast.error("Add a clear title for your business."); return false; }
       if (!form.category) { toast.error("Please select a business category."); return false; }
       if (!form.county) { toast.error("Please select a county."); return false; }
       if (!form.town) { toast.error("Please select a town or area — this helps buyers find your business."); return false; }
-      if (!form.asking_price) { toast.error("Please enter an asking price."); return false; }
+      if (!(Number(form.asking_price) > 0)) { toast.error("Please enter an asking price greater than zero."); return false; }
     }
     if (s === 1) {
       if (!form.description) { toast.error("Please add a business description."); return false; }
       if (!form.photos.length) { toast.error("Please upload at least one business photo."); return false; }
-      if (!form.videos.length) { toast.error("Please upload a business video before continuing."); return false; }
     }
     if (s === 2) {
       if (!form.business_licence.length) { toast.error("Please upload your business licence or permit."); return false; }
@@ -191,13 +157,14 @@ export default function CreateListing() {
     try {
       const data = {
         ...form,
+        title: form.title.trim() || (asDraft ? "Untitled draft" : ""),
         asking_price: Number(form.asking_price) || 0,
         monthly_gross_sales: form.monthly_gross_sales || undefined,
         monthly_net_sales: form.monthly_net_sales || undefined,
         years_operating: Number(form.years_operating) || 0,
         employees: Number(form.employees) || 0,
         exact_location: form.exact_location || [form.town, form.sub_county, form.county].filter(Boolean).join(", "),
-        ...(existingListingId ? {} : { status: asDraft ? "draft" : "pending" }),
+        status: asDraft ? "draft" : "pending",
       };
       let listing;
       if (existingListingId) {
@@ -206,6 +173,7 @@ export default function CreateListing() {
         listing = await api.entities.BusinessListing.create(data);
         setExistingListingId(listing.id);
       }
+      setExistingListingStatus(asDraft ? "draft" : "pending");
 
       if (!asDraft) {
         try {
@@ -246,7 +214,7 @@ export default function CreateListing() {
           <ArrowLeft className="h-4 w-4" />Back
         </button>
         <h1 className="font-heading text-2xl font-bold mb-2">{existingListingId ? "Continue Your Listing" : "List Your Business"}</h1>
-        <p className="text-sm text-muted-foreground font-body mb-8">Fill in the details below. Your listing will be reviewed before publishing.</p>
+        <p className="text-sm text-muted-foreground font-body mb-5">A clear listing helps buyers make a good decision. You can save a draft and return later.</p>
 
         {/* Progress */}
         <div className="flex gap-1 mb-8">
@@ -257,13 +225,14 @@ export default function CreateListing() {
             </div>
           ))}
         </div>
+        <p className="text-xs text-muted-foreground -mt-5 mb-5">Step {step + 1} of {STEPS.length} · Your private documents are only shared with authorised reviewers.</p>
 
         {step === 0 && (
           <Card><CardHeader><CardTitle className="font-heading text-lg">Basic Information</CardTitle><CardDescription className="font-body">Public details visible to all buyers</CardDescription></CardHeader>
             <CardContent className="space-y-5 font-body">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <Label>Business Title <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                  <Label>Business Title *</Label>
                   <Select onValueChange={v => update("title", v)}>
                     <SelectTrigger className="w-auto text-xs h-7 px-2 border-dashed"><SelectValue placeholder="Use template" /></SelectTrigger>
                     <SelectContent>
@@ -392,12 +361,12 @@ export default function CreateListing() {
                 />
                 <FileUploader
                   label="Business Video"
-                  accept="video/mp4,video/webm,video/quicktime"
+                  accept="video/*"
                   kind="video"
                   multiple={false}
                   value={form.videos}
                   onChange={v => update("videos", v)}
-                  hint="Required. Add a short walkthrough showing the premises, equipment or how the business operates."
+                  hint="Optional, but a short walkthrough can help buyers understand the opportunity. MP4, MOV or WebM up to 50 MB."
                   onUploadingChange={active => setPendingUploads(count => Math.max(0, count + (active ? 1 : -1)))}
                 />
               </div>
@@ -548,13 +517,15 @@ export default function CreateListing() {
         )}
 
         <div className="flex justify-between mt-6">
-          {step > 0 ? <Button variant="outline" onClick={() => setStep(step - 1)} className="font-body"><ArrowLeft className="h-4 w-4 mr-1" />Back</Button> : <div />}
+          <div className="flex gap-2 min-w-0">
+            {step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)} className="font-body"><ArrowLeft className="h-4 w-4 mr-1" />Back</Button>}
+            {(!existingListingId || existingListingStatus === "draft") && <Button variant="ghost" onClick={() => handleSubmit(true)} disabled={submitting || pendingUploads > 0} className="font-body">Save draft</Button>}
+          </div>
           {step < 3 ? (
             <Button onClick={handleNext} className="font-body">Next <ArrowRight className="h-4 w-4 ml-1" /></Button>
           ) : (
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={() => handleSubmit(true)} disabled={submitting} className="font-body">Save as Draft</Button>
-              <Button onClick={() => handleSubmit(false)} disabled={submitting} className="font-body">{submitting ? "Submitting..." : "Submit for Review"}</Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button onClick={() => handleSubmit(false)} disabled={submitting || pendingUploads > 0} className="font-body">{submitting ? "Submitting..." : "Submit for Review"}</Button>
             </div>
           )}
         </div>
@@ -562,3 +533,4 @@ export default function CreateListing() {
     </div>
   );
 }
+
