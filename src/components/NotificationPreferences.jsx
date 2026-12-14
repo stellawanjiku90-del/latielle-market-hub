@@ -7,9 +7,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Bell, BellOff, Plus, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { KENYA_COUNTIES } from "../utils/kenyaLocations";
+import { BUSINESS_CATEGORIES } from "../utils/listingOptions";
 
-const COUNTIES = ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Kiambu", "Machakos", "Kajiado", "Uasin Gishu", "Kilifi", "Nyeri", "Meru", "Kwale", "Laikipia", "Nyandarua", "Murang'a", "Trans Nzoia", "Kakamega", "Bungoma", "Narok"];
-const CATEGORIES = ["Salon", "Barbershop", "Restaurant", "School", "Cyber Café", "Hardware Shop", "Supermarket", "Car Wash", "Hotel", "Pharmacy", "Boutique", "Electronics Shop", "Gym", "Café", "Online Business", "Franchise", "Other"];
+const COUNTIES = KENYA_COUNTIES.map((county) => county.name);
+const CATEGORIES = BUSINESS_CATEGORIES;
 
 export default function NotificationPreferences({ user }) {
   const [prefs, setPrefs] = useState([]);
@@ -18,10 +20,13 @@ export default function NotificationPreferences({ user }) {
   const [form, setForm] = useState({ counties: [], categories: [], min_budget: "", max_budget: "" });
 
   useEffect(() => {
-    if (!user?.email) return;
-    api.entities.BuyerPreference.filter({ buyer_email: user.email }, "-created_date", 20)
-      .then(data => { setPrefs(data); setLoading(false); });
-  }, [user]);
+    const buyerIdentifier = user?.email || user?.phone || user?.phone_number || user?.userId || user?.id;
+    if (!buyerIdentifier) { setLoading(false); return; }
+    api.entities.BuyerPreference.filter({ buyer_email: buyerIdentifier }, "-created_date", 20)
+      .then(data => setPrefs(data))
+      .catch(() => toast.error("Your saved alerts could not be loaded."))
+      .finally(() => setLoading(false));
+  }, [user?.email, user?.phone, user?.phone_number, user?.userId, user?.id]);
 
   const toggleCounty = (c) => setForm(f => ({
     ...f, counties: f.counties.includes(c) ? f.counties.filter(x => x !== c) : [...f.counties, c]
@@ -34,20 +39,25 @@ export default function NotificationPreferences({ user }) {
   const handleCreate = async () => {
     if (form.counties.length === 0) { toast.error("Select at least one county."); return; }
     if (!form.max_budget) { toast.error("Enter a maximum budget."); return; }
-    await api.entities.BuyerPreference.create({
-      buyer_email: user.email,
-      buyer_name: user.full_name,
-      counties: form.counties,
-      categories: form.categories,
-      min_budget: form.min_budget ? Number(form.min_budget) : undefined,
-      max_budget: Number(form.max_budget),
-      is_active: true,
-    });
-    const updated = await api.entities.BuyerPreference.filter({ buyer_email: user.email }, "-created_date", 20);
-    setPrefs(updated);
-    setForm({ counties: [], categories: [], min_budget: "", max_budget: "" });
-    setCreating(false);
-    toast.success("Alert created! You'll be notified when matching listings go live.");
+    const buyerIdentifier = user?.email || user?.phone || user?.phone_number || user?.userId || user?.id;
+    try {
+      await api.entities.BuyerPreference.create({
+        buyer_email: buyerIdentifier,
+        buyer_name: user.full_name || user.name,
+        counties: form.counties,
+        categories: form.categories,
+        min_budget: form.min_budget ? Number(form.min_budget) : undefined,
+        max_budget: Number(form.max_budget),
+        is_active: true,
+      });
+      const updated = await api.entities.BuyerPreference.filter({ buyer_email: buyerIdentifier }, "-created_date", 20);
+      setPrefs(updated);
+      setForm({ counties: [], categories: [], min_budget: "", max_budget: "" });
+      setCreating(false);
+      toast.success("Alert saved. You'll see a notification when a matching business is approved.");
+    } catch (error) {
+      toast.error(error?.message || "Your alert could not be saved. Please try again.");
+    }
   };
 
   const toggleActive = async (pref) => {
@@ -65,8 +75,8 @@ export default function NotificationPreferences({ user }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground font-body">Get emailed when a new listing matches your criteria.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground font-body">Get an in-app alert when a new listing matches your county, category and budget.</p>
         {!creating && <Button size="sm" className="gap-1.5 font-body" onClick={() => setCreating(true)}><Plus className="h-4 w-4" />New Alert</Button>}
       </div>
 
@@ -77,7 +87,7 @@ export default function NotificationPreferences({ user }) {
 
             <div>
               <Label className="text-xs text-muted-foreground font-body mb-2 block">Counties to watch *</Label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border p-2">
                 {COUNTIES.map(c => (
                   <button key={c} onClick={() => toggleCounty(c)}
                     className={`text-xs px-2.5 py-1 rounded-full border font-body transition-colors ${form.counties.includes(c) ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/40"}`}>
@@ -89,7 +99,7 @@ export default function NotificationPreferences({ user }) {
 
             <div>
               <Label className="text-xs text-muted-foreground font-body mb-2 block">Categories (leave empty for any)</Label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border p-2">
                 {CATEGORIES.map(c => (
                   <button key={c} onClick={() => toggleCategory(c)}
                     className={`text-xs px-2.5 py-1 rounded-full border font-body transition-colors ${form.categories.includes(c) ? "bg-accent text-accent-foreground border-accent" : "border-border hover:border-accent/40"}`}>
@@ -156,3 +166,4 @@ export default function NotificationPreferences({ user }) {
     </div>
   );
 }
+
