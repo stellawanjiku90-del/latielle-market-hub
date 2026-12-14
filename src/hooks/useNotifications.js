@@ -2,57 +2,57 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "@/api/apiClient";
 import { toast } from "sonner";
 
-// Loads notifications for the current recipient, keeps them live via subscription,
-// and pops a toast when a brand-new unread notification arrives.
+// The migrated API does not provide database subscriptions. Poll only while
+// the app is visible, and refresh when a user returns to the app.
 export default function useNotifications(recipient) {
   const [notifications, setNotifications] = useState([]);
   const seenIds = useRef(new Set());
   const initialized = useRef(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ announce = false } = {}) => {
     if (!recipient) return;
-    const list = await api.entities.Notification.filter({ recipient }, "-created_date", 50);
-    list.forEach((n) => seenIds.current.add(n.id));
-    initialized.current = true;
-    setNotifications(list);
+    try {
+      const list = await api.entities.Notification.filter({ recipient }, "-created_date", 50);
+      if (initialized.current && announce) {
+        list.filter((item) => !item.is_read && !seenIds.current.has(item.id)).forEach((item) => {
+          toast(item.title || "New notification", { description: item.body });
+        });
+      }
+      list.forEach((item) => seenIds.current.add(item.id));
+      initialized.current = true;
+      setNotifications(list);
+    } catch (error) {
+      console.warn("Could not refresh notifications:", error?.message || error);
+    }
   }, [recipient]);
 
   useEffect(() => {
+    initialized.current = false;
+    seenIds.current.clear();
     load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") load({ announce: true });
+    }, 30_000);
+    const refreshOnFocus = () => load({ announce: true });
+    window.addEventListener("focus", refreshOnFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshOnFocus);
+    };
   }, [load]);
 
-  useEffect(() => {
-    if (!recipient) return;
-    const unsub = api.entities.Notification.subscribe((event) => {
-      const rec = event.data;
-      if (!rec || rec.recipient !== recipient) return;
-
-      if (event.type === "delete") {
-        setNotifications((prev) => prev.filter((n) => n.id !== event.id));
-        return;
-      }
-
-      // Toast only for genuinely new notifications (not the initial load)
-      if (event.type === "create" && initialized.current && !seenIds.current.has(rec.id)) {
-        toast(rec.title, { description: rec.body });
-      }
-      seenIds.current.add(rec.id);
-
-      setNotifications((prev) => {
-        const exists = prev.some((n) => n.id === rec.id);
-        if (exists) return prev.map((n) => (n.id === rec.id ? rec : n));
-        return [rec, ...prev];
-      });
-    });
-    return () => unsub();
-  }, [recipient]);
+  const markRead = useCallback(async (id) => {
+    setNotifications((prev) => prev.map((item) => item.id === id ? { ...item, is_read: true } : item));
+    await api.entities.Notification.update(id, { is_read: true }).catch(() => {});
+  }, []);
 
   const markAllRead = useCallback(async () => {
-    const unread = notifications.filter((n) => !n.is_read);
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-    await Promise.all(unread.map((n) => api.entities.Notification.update(n.id, { is_read: true }).catch(() => {})));
+    const unread = notifications.filter((item) => !item.is_read);
+    setNotifications((prev) => prev.map((item) => ({ ...item, is_read: true })));
+    await Promise.all(unread.map((item) => api.entities.Notification.update(item.id, { is_read: true }).catch(() => {})));
   }, [notifications]);
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
-  return { notifications, unreadCount, markAllRead, reload: load };
+  const unreadCount = notifications.filter((item) => !item.is_read).length;
+  return { notifications, unreadCount, markRead, markAllRead, reload: load };
 }
+
