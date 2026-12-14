@@ -134,7 +134,7 @@ export default function BuyerDashboard() {
           {identifier && <div className="pt-6"><NotificationBell recipient={identifier} /></div>}
         </div>
 
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
           {[
             { label: "My Requests", value: requests.length, icon: FileText },
             { label: "Approved", value: requests.filter(r => r.status === "approved").length, icon: CheckCircle },
@@ -267,3 +267,4 @@ export default function BuyerDashboard() {
     </PullToRefreshWrapper>
   );
 }
+
