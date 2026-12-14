@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "@/api/apiClient";
+import { api, fetchPrivateUploadPreview } from "@/api/apiClient";
 import { Upload, X, Loader2, FileIcon, ZoomIn, Play, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -50,11 +50,14 @@ export default function FileUploader({ label, accept, multiple = false, value = 
   const previewMetaRef = useRef({});
   const previewsRef = useRef({});
   const activeUploads = useRef(0);
+  const valueKey = (Array.isArray(value) ? value : []).join("\u001f");
 
   const setUploadState = (delta) => {
+    const wasActive = activeUploads.current > 0;
     activeUploads.current = Math.max(0, activeUploads.current + delta);
+    const isActive = activeUploads.current > 0;
     setUploading(activeUploads.current);
-    onUploadingChange?.(activeUploads.current > 0);
+    if (wasActive !== isActive) onUploadingChange?.(isActive);
   };
 
   useEffect(() => {
@@ -66,6 +69,21 @@ export default function FileUploader({ label, accept, multiple = false, value = 
       if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
     });
   }, []);
+
+  useEffect(() => {
+    if (kind !== "document") return undefined;
+    let cancelled = false;
+    const existingFiles = (Array.isArray(value) ? value : []).filter((url) =>
+      typeof url === "string" && url.includes("/api/uploads/") && !url.startsWith("blob:") && !previewsRef.current[url]
+    );
+    existingFiles.forEach((url) => {
+      fetchPrivateUploadPreview(url).then((objectUrl) => {
+        if (cancelled) { URL.revokeObjectURL(objectUrl); return; }
+        setPreviews((current) => ({ ...current, [url]: objectUrl }));
+      }).catch((error) => console.warn("Private document preview unavailable:", error?.message || error));
+    });
+    return () => { cancelled = true; };
+  }, [kind, valueKey]);
 
   const emitValues = (next) => {
     valuesRef.current = next;
@@ -160,8 +178,8 @@ export default function FileUploader({ label, accept, multiple = false, value = 
           {items.map((url, index) => {
             const displayUrl = getDisplayUrl(url);
             const localType = previewMetaRef.current[url]?.type || "";
-            const image = isImageUrl(url) || localType.startsWith("image/");
-            const video = isVideoUrl(url) || localType.startsWith("video/");
+            const image = kind === "photo" || isImageUrl(url) || localType.startsWith("image/");
+            const video = kind === "video" || isVideoUrl(url) || localType.startsWith("video/");
             const pdf = isPdf(url) || localType === "application/pdf";
             return (
               <div key={`${url}-${index}`} className="relative overflow-hidden rounded-xl border border-border bg-card group">
@@ -219,3 +237,4 @@ export default function FileUploader({ label, accept, multiple = false, value = 
     </div>
   );
 }
+

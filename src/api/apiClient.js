@@ -1,4 +1,15 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "";
+const API_ORIGIN = (() => {
+  try { return new URL(API_BASE_URL || window.location.origin, window.location.origin).origin; }
+  catch { return window.location.origin; }
+})();
+
+function normalizeMediaUrls(value) {
+  if (typeof value === "string" && value.startsWith("/api/uploads/")) return `${API_ORIGIN}${value}`;
+  if (Array.isArray(value)) return value.map(normalizeMediaUrls);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalizeMediaUrls(item)]));
+  return value;
+}
 
 export async function request(path, options = {}) {
   const { skipAuth = false, ...fetchOptions } = options;
@@ -22,7 +33,14 @@ export async function request(path, options = {}) {
       `Request failed (HTTP ${response.status})`;
     throw Object.assign(new Error(message), { status: response.status });
   }
-  return data;
+  return normalizeMediaUrls(data);
+}
+
+export async function fetchPrivateUploadPreview(url) {
+  const token = localStorage.getItem("auth_token");
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!response.ok) throw new Error(response.status === 403 ? "You do not have permission to view this file." : "This file could not be opened.");
+  return URL.createObjectURL(await response.blob());
 }
 
 const entityPath = (name) => `/api/entities/${encodeURIComponent(name)}`;
@@ -94,3 +112,4 @@ export const api = {
 };
 
 export default api;
+

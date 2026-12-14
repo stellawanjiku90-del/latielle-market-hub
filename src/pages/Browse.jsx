@@ -7,9 +7,11 @@ import { Search, SlidersHorizontal, X, LocateFixed } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import ListingCard from "../components/ListingCard";
 import PullToRefreshWrapper from "../components/PullToRefreshWrapper";
+import { KENYA_COUNTIES } from "../utils/kenyaLocations";
+import { BUSINESS_CATEGORIES } from "../utils/listingOptions";
 
-const CATEGORIES = ["All", "Salon", "Barbershop", "Restaurant", "School", "Cyber Café", "Hardware Shop", "Supermarket", "Car Wash", "Hotel", "Pharmacy", "Boutique", "Electronics Shop", "Gym", "Café", "Online Business", "Franchise", "Other"];
-const COUNTIES = ["All", "Nairobi", "Mombasa", "Kisumu", "Nakuru", "Kiambu", "Machakos", "Kajiado", "Uasin Gishu", "Kilifi", "Nyeri", "Meru", "Kwale", "Laikipia", "Nyandarua", "Murang'a", "Trans Nzoia", "Kakamega", "Bungoma", "Narok"];
+const CATEGORIES = ["All", ...BUSINESS_CATEGORIES];
+const COUNTIES = ["All", ...KENYA_COUNTIES.map((county) => county.name)];
 
 const PRICE_RANGES = [
   { label: "Any Price", min: 0, max: Infinity },
@@ -256,3 +258,4 @@ export default function Browse() {
     </PullToRefreshWrapper>
   );
 }
+

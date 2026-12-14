@@ -81,10 +81,37 @@ async function sendPushToUsers(userIds, payload) {
   return { sent, removed };
 }
 
-async function notifyAllBuyers({ title, body, link, type }) {
-  const buyers = (await db.query(
-    `SELECT id,phone FROM users WHERE role='buyer' AND phone IS NOT NULL AND phone <> ''`
+async function notifyAllBuyers({ title, body, link, type, listing }) {
+  let buyers = (await db.query(
+    `SELECT id,phone,email FROM users WHERE role='buyer' AND phone IS NOT NULL AND phone <> ''`
   )).rows;
+  if (type === 'new_business' && listing && buyers.length) {
+    const preferenceRows = (await db.query(
+      `SELECT data FROM entity_records WHERE entity_name='BuyerPreference'`
+    )).rows;
+    const preferences = preferenceRows.map((row) => row.data || {});
+    if (preferences.length) {
+      const normalize = (value) => String(value || '').trim().toLocaleLowerCase();
+      const category = normalize(listing.category);
+      const county = normalize(listing.county);
+      const price = Number(listing.asking_price ?? listing.price ?? 0);
+      const matches = (preference) => {
+        if (preference.is_active === false) return false;
+        const counties = Array.isArray(preference.counties) ? preference.counties : [];
+        const categories = Array.isArray(preference.categories) ? preference.categories : [];
+        return counties.some((value) => normalize(value) === county) &&
+          (!categories.length || categories.some((value) => normalize(value) === category)) &&
+          (preference.min_budget == null || price >= Number(preference.min_budget)) &&
+          (preference.max_budget == null || price <= Number(preference.max_budget));
+      };
+      buyers = buyers.filter((buyer) => {
+        const ownPreferences = preferences.filter((preference) =>
+          [buyer.phone, buyer.email, buyer.id].some((identity) => identity && normalize(identity) === normalize(preference.buyer_email))
+        );
+        return ownPreferences.length === 0 || ownPreferences.some(matches);
+      });
+    }
+  }
   if (!buyers.length) return { buyers: 0, sent: 0 };
   const values = [];
   const placeholders = buyers.map((buyer, index) => {
@@ -289,7 +316,7 @@ function optionalAuth(req, _res, next) {
 const UPLOAD_LIMIT_BYTES = 50 * 1024 * 1024;
 const ALLOWED_UPLOAD_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
-  'video/mp4', 'video/webm', 'video/quicktime',
+  'video/mp4', 'video/webm', 'video/quicktime', 'video/3gpp', 'video/3gpp2', 'video/x-m4v', 'video/m4v', 'video/x-matroska',
   'application/pdf',
 ]);
 
@@ -311,8 +338,8 @@ app.post('/api/upload', auth(), uploadRateLimit, express.raw({ type: () => true,
       if (mime === 'image/gif') return buf.subarray(0, 6).toString() === 'GIF87a' || buf.subarray(0, 6).toString() === 'GIF89a';
       if (mime === 'image/webp') return buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP';
       if (mime === 'application/pdf') return buf.subarray(0, 5).toString() === '%PDF-';
-      if (mime === 'video/webm') return buf.subarray(0, 4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]));
-      if (mime === 'video/mp4' || mime === 'video/quicktime') return buf.length >= 12 && buf.subarray(4, 8).toString() === 'ftyp';
+      if (mime === 'video/webm' || mime === 'video/x-matroska') return buf.subarray(0, 4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]));
+      if (['video/mp4', 'video/quicktime', 'video/3gpp', 'video/3gpp2', 'video/x-m4v', 'video/m4v'].includes(mime)) return buf.length >= 12 && buf.subarray(4, 8).toString() === 'ftyp';
       return false;
     };
     if (!signatureOk(mimeType, fileBuffer)) return res.status(415).json({ error: 'The file contents do not match the selected file type.' });
@@ -349,11 +376,29 @@ app.get('/api/uploads/:id', optionalAuth, async (req, res, next) => {
       if (!allowed) return res.status(403).send('File is private');
     }
     res.setHeader('Content-Type', file.mime_type);
-    res.setHeader('Content-Length', String(file.file_size));
     const disposition = String(req.query.download || '') === '1' ? 'attachment' : 'inline';
     res.setHeader('Content-Disposition', `${disposition}; filename="${String(file.filename).replace(/"/g, '')}"`);
     res.setHeader('Cache-Control', file.is_private ? 'private, max-age=300' : 'public, max-age=31536000, immutable');
-    res.send(file.data);
+    // Support byte-range requests so mobile browsers can preview and seek in
+    // uploaded videos without downloading the entire file first.
+    const range = req.headers.range;
+    const match = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (match) {
+      const start = match[1] ? Number(match[1]) : 0;
+      const end = match[2] ? Math.min(Number(match[2]), file.file_size - 1) : file.file_size - 1;
+      if (start > end || start >= file.file_size) {
+        res.setHeader('Content-Range', `bytes */${file.file_size}`);
+        return res.status(416).end();
+      }
+      res.status(206);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${file.file_size}`);
+      res.setHeader('Content-Length', String(end - start + 1));
+      return res.end(file.data.subarray(start, end + 1));
+    }
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', String(file.file_size));
+    res.end(file.data);
   } catch (error) {
     next(error);
   }
@@ -1308,7 +1353,7 @@ app.get('/api/entities/:entity', optionalAuth, async (req,res,next)=>{
     const owner = (await db.query('SELECT phone, email FROM users WHERE id=$1',[req.user.id])).rows[0];
     const identities = [owner?.phone, owner?.email, req.user.id].filter(Boolean);
     const placeholders = identities.map((value) => { vals.push(value); return `$${vals.length}`; });
-    clauses.push(`(data->>'user_email' IN (${placeholders.join(',')}) OR data->>'buyer_email' IN (${placeholders.join(',')}) OR data->>'seller_email' IN (${placeholders.join(',')}) OR data->>'recipient_email' IN (${placeholders.join(',')}) OR data->>'user_id' IN (${placeholders.join(',')}))`);
+    clauses.push(`(data->>'user_email' IN (${placeholders.join(',')}) OR data->>'buyer_email' IN (${placeholders.join(',')}) OR data->>'seller_email' IN (${placeholders.join(',')}) OR data->>'recipient_email' IN (${placeholders.join(',')}) OR data->>'recipient' IN (${placeholders.join(',')}) OR data->>'user_id' IN (${placeholders.join(',')}))`);
   }
   const r=await db.query(`SELECT id,data,created_at,updated_at FROM entity_records WHERE ${clauses.join(' AND ')} ORDER BY created_at DESC LIMIT ${limit}`,vals);
   res.json(r.rows.map(x=>({id:x.id,created_date:x.created_at,updated_date:x.updated_at,...x.data})));
@@ -1344,7 +1389,7 @@ app.get('/api/entities/:entity/:id', optionalAuth, async(req,res,next)=>{
     const d=r.rows[0].data||{};
     const owner = (await db.query('SELECT phone,email FROM users WHERE id=$1',[req.user.id])).rows[0];
     const identities=[owner?.phone,owner?.email,req.user.id].filter(Boolean).map(String);
-    const owned=[d.user_email,d.buyer_email,d.seller_email,d.recipient_email,d.user_id].filter(Boolean).some((value) => identities.includes(String(value)));
+    const owned=[d.user_email,d.buyer_email,d.seller_email,d.recipient_email,d.recipient,d.user_id].filter(Boolean).some((value) => identities.includes(String(value)));
     if(!owned) return res.status(403).json({error:'Forbidden'});
   }
   res.json({id:r.rows[0].id,created_date:r.rows[0].created_at,...r.rows[0].data});
@@ -1356,23 +1401,27 @@ app.post('/api/entities/:entity', auth(), async(req,res,next)=>{
   const n=req.params.entity,d=req.body||{};
   if(n==='BusinessListing'){
     if(!['seller','admin'].includes(req.user.role)) return res.status(403).json({error:'Only sellers can create listings'});
-    if(!d.title || !d.category || !d.county || !d.town || !d.description) return res.status(400).json({error:'Required listing information is missing.'});
-    if(!Array.isArray(d.photos) || d.photos.length<1) return res.status(400).json({error:'At least one business photo is required.'});
-    if(!Array.isArray(d.videos) || d.videos.length<1) return res.status(400).json({error:'A business video is required.'});
-    for (const field of ['business_licence','registration_cert','owner_id_docs']) if(!Array.isArray(d[field]) || d[field].length<1) return res.status(400).json({error:'All confidential verification documents are required.'});
-    const metadata=Object.fromEntries(Object.entries(d).filter(([k])=>!['title','description','price','status'].includes(k)));
-    const requestedStatus = req.user.role==='admin' ? (d.status || 'pending') : 'pending';
+    const requestedStatus = req.user.role==='admin' ? (d.status || 'pending') : (d.status === 'draft' ? 'draft' : 'pending');
     const safeStatus = ['draft','pending','approved','active','sold','rejected','archived'].includes(requestedStatus) ? requestedStatus : 'pending';
+    if(safeStatus !== 'draft') {
+      if(!String(d.title || '').trim() || !d.category || !d.county || !d.town || !String(d.description || '').trim() || !(Number(d.asking_price) > 0)) return res.status(400).json({error:'Add a title, category, location, description and asking price before submitting.'});
+      if(!Array.isArray(d.photos) || d.photos.length<1) return res.status(400).json({error:'Add at least one business photo before submitting.'});
+      for (const field of ['business_licence','registration_cert','owner_id_docs']) if(!Array.isArray(d[field]) || d[field].length<1) return res.status(400).json({error:'Upload the business licence, registration certificate and owner ID before submitting.'});
+    }
+    const metadata=Object.fromEntries(Object.entries(d).filter(([k])=>!['title','description','price','status'].includes(k)));
     const adminBypass = req.user.role === 'admin';
     const listingFees = { basic: 2000, featured: 3000, premium: 4000 };
     const listingFee = listingFees[d.listing_type] || 2000;
-    const r=await db.query(`INSERT INTO listings(seller_id,title,description,price,status,metadata,payment_status,payment_amount) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,[req.user.id,d.title,d.description,Number(d.price)||0,safeStatus,JSON.stringify(metadata),adminBypass?'paid':'unpaid',adminBypass?0:listingFee]);
+    const title=String(d.title || (safeStatus === 'draft' ? 'Untitled draft' : '')).trim();
+    const description=String(d.description || '').slice(0,12000);
+    const r=await db.query(`INSERT INTO listings(seller_id,title,description,price,status,metadata,payment_status,payment_amount) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,[req.user.id,title,description,Number(d.price)||0,safeStatus,JSON.stringify(metadata),adminBypass?'paid':'unpaid',adminBypass?0:listingFee]);
     if (['approved','active'].includes(safeStatus)) {
       notifyAllBuyers({
         title: 'New business available',
         body: `${String(d.title).slice(0, 100)} is now available on LATIELLE MARKET HUB.`,
         link: `/listing/${r.rows[0].id}`,
         type: 'new_business',
+        listing: { id: r.rows[0].id, category: d.category, county: d.county, asking_price: d.asking_price },
       }).catch((error) => console.error('New-business notification failed', error));
     }
     return res.status(201).json(publicEntity(n,r.rows[0],{includePrivate:true}));
@@ -1391,8 +1440,10 @@ app.post('/api/entities/:entity', auth(), async(req,res,next)=>{
   }
   if(!isAdmin(req) && ['Transaction','Report','SupportRequest','Notification','Conversation'].includes(n)) {
     // Allow only records tied to the authenticated user; callers cannot forge ownership fields.
-    const ownerFields=['user_email','buyer_email','seller_email','recipient_email','sender_email','reporter_email','user_id'];
-    const owns=ownerFields.some(k=>d[k] && String(d[k])===(req.user.phone||req.user.id));
+    const ownerFields=['user_email','buyer_email','seller_email','recipient_email','recipient','sender_email','reporter_email','user_id'];
+    const owner=(await db.query('SELECT phone,email FROM users WHERE id=$1',[req.user.id])).rows[0];
+    const identities=[owner?.phone,owner?.email,req.user.id].filter(Boolean).map(String);
+    const owns=ownerFields.some(k=>d[k] && identities.includes(String(d[k])));
     if(!owns) return res.status(403).json({error:'Forbidden'});
   }
   const r=await db.query(`INSERT INTO entity_records(entity_name,data) VALUES($1,$2) RETURNING id,data,created_at,updated_at`,[n,JSON.stringify(d)]);
@@ -1407,7 +1458,15 @@ app.patch('/api/entities/:entity/:id', auth(), async(req,res,next)=>{
     const existing=(await db.query(`SELECT * FROM listings WHERE id=$1`,[id])).rows[0];
     if(!existing) return res.status(404).json({error:'Not found'});
     if(req.user.role!=='admin' && existing.seller_id!==req.user.id) return res.status(403).json({error:'Forbidden'});
-    if(req.user.role!=='admin' && d.status!==undefined) return res.status(403).json({error:'Only the admin team can change listing approval status.'});
+    if(req.user.role!=='admin' && d.status!==undefined && !['draft','pending'].includes(d.status)) return res.status(403).json({error:'Sellers may only save a draft or submit a listing for review.'});
+    if(d.status==='pending') {
+      const merged={...(existing.metadata||{}),...d};
+      merged.title=d.title ?? existing.title;
+      merged.description=d.description ?? existing.description;
+      if(!String(merged.title||'').trim() || !merged.category || !merged.county || !merged.town || !String(merged.description||'').trim() || !(Number(merged.asking_price ?? existing.price)>0)) return res.status(400).json({error:'Add a title, category, location, description and asking price before submitting.'});
+      if(!Array.isArray(merged.photos) || !merged.photos.length) return res.status(400).json({error:'Add at least one business photo before submitting.'});
+      for(const field of ['business_licence','registration_cert','owner_id_docs']) if(!Array.isArray(merged[field]) || !merged[field].length) return res.status(400).json({error:'Upload the business licence, registration certificate and owner ID before submitting.'});
+    }
     const metadata={...d}; for(const k of ['title','description','price','status']) delete metadata[k];
     const r=await db.query(`UPDATE listings SET title=COALESCE($2,title),description=COALESCE($3,description),price=COALESCE($4,price),status=COALESCE($5,status),metadata=metadata || COALESCE($6,'{}'::jsonb),updated_at=NOW() WHERE id=$1 RETURNING *`,[id,d.title,d.description,d.price,d.status,JSON.stringify(metadata)]);
     const changedToLive = !['approved','active'].includes(existing.status) && ['approved','active'].includes(r.rows[0].status);
@@ -1417,6 +1476,7 @@ app.patch('/api/entities/:entity/:id', auth(), async(req,res,next)=>{
         body: `${String(r.rows[0].title).slice(0, 100)} is now available on LATIELLE MARKET HUB.`,
         link: `/listing/${r.rows[0].id}`,
         type: 'new_business',
+        listing: { id: r.rows[0].id, ...(r.rows[0].metadata || {}) },
       }).catch((error) => console.error('New-business notification failed', error));
     }
     return res.json(publicEntity(n,r.rows[0],{includePrivate:true}));
@@ -1448,7 +1508,7 @@ app.patch('/api/entities/:entity/:id', auth(), async(req,res,next)=>{
     const data=old.rows[0].data||{};
     const owner=(await db.query('SELECT phone,email FROM users WHERE id=$1',[req.user.id])).rows[0];
     const identities=[owner?.phone,owner?.email,req.user.id].filter(Boolean).map(String);
-    if(![data.user_email,data.buyer_email,data.seller_email,data.recipient_email,data.user_id].filter(Boolean).some((value) => identities.includes(String(value)))) return res.status(403).json({error:'Forbidden'});
+    if(![data.user_email,data.buyer_email,data.seller_email,data.recipient_email,data.recipient,data.user_id].filter(Boolean).some((value) => identities.includes(String(value)))) return res.status(403).json({error:'Forbidden'});
   }
   const old=await db.query(`SELECT data FROM entity_records WHERE entity_name=$1 AND id=$2`,[n,id]); if(!old.rows[0])return res.status(404).json({error:'Not found'}); const merged={...old.rows[0].data,...d}; const r=await db.query(`UPDATE entity_records SET data=$3,updated_at=NOW() WHERE entity_name=$1 AND id=$2 RETURNING *`,[n,id,JSON.stringify(merged)]);res.json({id,...merged});
  }catch(e){next(e)}
@@ -1820,3 +1880,4 @@ async function startServer() {
 }
 
 startServer();
+
