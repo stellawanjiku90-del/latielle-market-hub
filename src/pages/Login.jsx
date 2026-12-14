@@ -206,6 +206,7 @@ export default function Login() {
                 </button>
               </div>
               <div className="mt-5 text-center">
+                <p className="mb-3 text-xs leading-5 text-muted-foreground font-body">Browsing is free. New accounts pay a one-time KSh 100 verification fee by M-Pesa.</p>
                 <Link to="/browse" className="text-sm text-primary font-medium hover:underline font-body">
                   Browse listings as guest →
                 </Link>
@@ -389,3 +390,4 @@ export default function Login() {
     </div>
   );
 }
+
