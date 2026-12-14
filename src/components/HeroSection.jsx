@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Search, ShieldCheck, Lock, MapPinned, ArrowRight, Store, Users, WalletCards } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Link } from "react-router-dom";
 
 const TRUST_POINTS = [
   { value: "Seller checks", label: "identity and listing review" },
@@ -33,11 +34,11 @@ export default function HeroSection() {
             </div>
 
             <h1 className="mt-6 max-w-3xl font-heading text-4xl sm:text-5xl lg:text-[4.1rem] font-bold tracking-[-0.035em] text-foreground leading-[1.02]">
-              Find a business worth taking over.
+              Buy or sell an established business in Kenya.
             </h1>
 
             <p className="mt-6 max-w-2xl text-lg sm:text-xl text-muted-foreground leading-8">
-              Browse established businesses for sale across Kenya, compare opportunities and connect with sellers when you find the right fit.
+              Find real businesses for sale near you. Compare the details, ask questions and take your next step with confidence.
             </p>
 
             <form onSubmit={handleSearch} className="mt-8 flex flex-col sm:flex-row gap-3 max-w-2xl">
@@ -57,10 +58,19 @@ export default function HeroSection() {
               </Button>
             </form>
 
+            <div className="mt-3 flex flex-col sm:flex-row gap-3 max-w-2xl">
+              <Button type="button" variant="outline" className="h-12 rounded-xl px-5" onClick={() => navigate("/browse")}>
+                Browse all businesses
+              </Button>
+              <Button type="button" variant="ghost" className="h-12 rounded-xl px-5 text-primary" asChild>
+                <Link to="/login?role=seller">I want to sell a business <ArrowRight className="ml-2 h-4 w-4" /></Link>
+              </Button>
+            </div>
+
             <div className="mt-6 flex flex-wrap gap-x-7 gap-y-3 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Seller checks</span>
-              <span className="inline-flex items-center gap-2"><Lock className="h-4 w-4 text-primary" />Private business details</span>
-              <span className="inline-flex items-center gap-2"><WalletCards className="h-4 w-4 text-primary" />M-Pesa payments</span>
+              <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Listings reviewed</span>
+              <span className="inline-flex items-center gap-2"><Lock className="h-4 w-4 text-primary" />Sensitive details kept private</span>
+              <span className="inline-flex items-center gap-2"><WalletCards className="h-4 w-4 text-primary" />M-Pesa for platform payments</span>
             </div>
 
             <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-2xl border-t border-border pt-7">
@@ -126,3 +136,4 @@ export default function HeroSection() {
     </section>
   );
 }
+
