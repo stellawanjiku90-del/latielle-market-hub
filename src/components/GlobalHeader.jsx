@@ -53,6 +53,18 @@ export default function GlobalHeader() {
     return "/buyer-dashboard";
   };
 
+  const goBack = () => {
+    if (window.history.state?.idx > 0) {
+      navigate(-1);
+      return;
+    }
+    const fallback = location.pathname.startsWith("/listing/") ? "/browse"
+      : location.pathname === "/create-listing" ? "/seller-dashboard"
+      : location.pathname === "/profile" ? getDashboardPath()
+      : "/";
+    navigate(fallback, { replace: true });
+  };
+
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 bg-navy text-white transition-shadow duration-300 ${scrolled ? "shadow-md" : ""}`}
@@ -64,7 +76,7 @@ export default function GlobalHeader() {
           <div className="flex items-center gap-2">
             {!isRoot && (
               <button
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 className="md:hidden flex items-center justify-center h-9 w-9 rounded-full hover:bg-white/10 transition-colors select-none mr-1"
                 aria-label="Go back"
               >
