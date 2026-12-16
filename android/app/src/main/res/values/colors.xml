@@ -1,1 +1,6 @@
-<resources><color name="splash_background">#111111</color></resources>
+<resources>
+    <color name="splash_background">#164232</color>
+    <color name="launcher_background">#164232</color>
+    <color name="launcher_gold">#D9B56D</color>
+    <color name="launcher_cream">#FFF8E9</color>
+</resources>
