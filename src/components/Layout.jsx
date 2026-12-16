@@ -10,7 +10,11 @@ export default function Layout() {
   return (
     <div className="min-h-screen flex flex-col font-body">
       <GlobalHeader />
-      <main className="flex-1 page-transition" key={location.pathname}>
+      <main
+        className="flex-1 page-transition"
+        key={location.pathname}
+        style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}
+      >
         <Outlet />
       </main>
       <Footer />
