@@ -140,7 +140,7 @@
 /* On mobile, add bottom padding so content clears the bottom nav + safe area */
 @media (max-width: 767px) {
   main {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 
   /* Prevent iOS auto-zoom on focus — inputs must be at least 16px */

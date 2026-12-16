@@ -142,7 +142,7 @@ export default function BuyerDashboard() {
           ].map(s => (
             <Card key={s.label}><CardContent className="p-4 flex items-center gap-3">
               <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center"><s.icon className="h-5 w-5 text-primary" /></div>
-              <div><p className="text-2xl font-bold font-heading">{s.value}</p><p className="text-xs text-muted-foreground font-body">{s.label}</p></div>
+              <div><p className="text-2xl font-bold font-heading text-primary tabular-nums">{s.value}</p><p className="text-xs text-muted-foreground font-body">{s.label}</p></div>
             </CardContent></Card>
           ))}
         </div>
