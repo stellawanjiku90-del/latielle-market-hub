@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/useAuth";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -131,37 +131,38 @@ export default function GlobalHeader() {
               )}
             </div>
 
-            {/* Mobile hamburger — only on root screens */}
-            {(
-              <Sheet open={open} onOpenChange={setOpen}>
-                <SheetTrigger asChild className="md:hidden">
-                  <Button variant="ghost" size="icon" aria-label="Open navigation" className="select-none text-white hover:bg-white/10"><Menu className="h-5 w-5" /></Button>
-                </SheetTrigger>
-                <SheetContent side="right" className="w-72 font-body">
-                  <div className="flex flex-col gap-6 mt-8">
-                    {navLinks.map((link) => (
-                      <Link key={link.path} to={link.path} onClick={() => setOpen(false)} className="text-lg font-medium select-none">{link.label}</Link>
-                    ))}
-                    <hr className="border-border" />
-                    {user ? (
-                      <>
-                        <Link to={getDashboardPath()} onClick={() => setOpen(false)} className="text-lg font-medium select-none">Dashboard</Link>
-                        <button onClick={() => { logout(); setOpen(false); }} className="text-lg font-medium text-destructive text-left select-none">Sign Out</button>
-                      </>
-                    ) : (
-                      <>
-                        <Link to="/login" onClick={() => setOpen(false)} className="text-lg font-medium select-none">Sign in</Link>
-                        <Button className="w-full select-none" asChild><Link to="/login" onClick={() => setOpen(false)}>Create an account</Link></Button>
-                      </>
-                    )}
-                  </div>
-                </SheetContent>
-              </Sheet>
-            )}
+            {/* Mobile hamburger */}
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger asChild className="md:hidden">
+                <Button variant="ghost" size="icon" aria-label="Open navigation" className="select-none text-white hover:bg-white/10"><Menu className="h-5 w-5" /></Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-72 font-body">
+                <div className="sr-only">
+                  <SheetTitle>LATIELLE navigation</SheetTitle>
+                  <SheetDescription>Browse marketplace pages and account options.</SheetDescription>
+                </div>
+                <div className="flex flex-col gap-6 mt-8">
+                  {navLinks.map((link) => (
+                    <Link key={link.path} to={link.path} onClick={() => setOpen(false)} className="text-lg font-medium select-none">{link.label}</Link>
+                  ))}
+                  <hr className="border-border" />
+                  {user ? (
+                    <>
+                      <Link to={getDashboardPath()} onClick={() => setOpen(false)} className="text-lg font-medium select-none">Dashboard</Link>
+                      <button onClick={() => { logout(); setOpen(false); }} className="text-lg font-medium text-destructive text-left select-none">Sign Out</button>
+                    </>
+                  ) : (
+                    <>
+                      <Link to="/login" onClick={() => setOpen(false)} className="text-lg font-medium select-none">Sign in</Link>
+                      <Button className="w-full select-none" asChild><Link to="/login" onClick={() => setOpen(false)}>Create an account</Link></Button>
+                    </>
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </div>
     </nav>
   );
 }
-
