@@ -9,19 +9,18 @@ import {
 import { Menu, Shield, User, LogOut, LayoutDashboard, ArrowLeft } from "lucide-react";
 
 const GUEST_NAV_LINKS = [
-  { label: "Browse", path: "/browse" },
-  { label: "Sold", path: "/sold-businesses" },
-  { label: "How It Works", path: "/how-it-works" },
+  { label: "Browse businesses", path: "/browse" },
+  { label: "How it works", path: "/how-it-works" },
 ];
 
 const AUTH_NAV = {
   buyer: [
-    { label: "Browse", path: "/browse" },
-    { label: "Saved", path: "/buyer-dashboard" },
+    { label: "Browse businesses", path: "/browse" },
+    { label: "Saved businesses", path: "/buyer-dashboard" },
   ],
   seller: [
     { label: "My Listings", path: "/seller-dashboard" },
-    { label: "Create Listing", path: "/create-listing" },
+    { label: "Add a business", path: "/create-listing" },
   ],
   admin: [
     { label: "Admin", path: "/admin" },
@@ -72,7 +71,7 @@ export default function GlobalHeader() {
                 <ArrowLeft className="h-5 w-5 text-white" />
               </button>
             )}
-            <Link to={user ? getDashboardPath() : "/"} className="flex items-center gap-2 select-none">
+            <Link to="/" className="flex items-center gap-2 select-none" aria-label="LATIELLE home">
               <Shield className="h-7 w-7 text-primary" />
               <span className="font-heading text-xl font-bold text-white hidden sm:inline">LATIELLE MARKET HUB</span>
               <span className="font-heading text-base font-bold text-white sm:hidden">LATIELLE</span>
@@ -121,10 +120,10 @@ export default function GlobalHeader() {
             </div>
 
             {/* Mobile hamburger — only on root screens */}
-            {isRoot && (
+            {(
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild className="md:hidden">
-                  <Button variant="ghost" size="icon" className="select-none text-white hover:bg-white/10"><Menu className="h-5 w-5" /></Button>
+                  <Button variant="ghost" size="icon" aria-label="Open navigation" className="select-none text-white hover:bg-white/10"><Menu className="h-5 w-5" /></Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-72 font-body">
                   <div className="flex flex-col gap-6 mt-8">
@@ -138,7 +137,10 @@ export default function GlobalHeader() {
                         <button onClick={() => { logout(); setOpen(false); }} className="text-lg font-medium text-destructive text-left select-none">Sign Out</button>
                       </>
                     ) : (
-                      <Button className="w-full select-none" asChild><Link to="/login" onClick={() => setOpen(false)}>Get Started</Link></Button>
+                      <>
+                        <Link to="/login" onClick={() => setOpen(false)} className="text-lg font-medium select-none">Sign in</Link>
+                        <Button className="w-full select-none" asChild><Link to="/login" onClick={() => setOpen(false)}>Create an account</Link></Button>
+                      </>
                     )}
                   </div>
                 </SheetContent>
@@ -150,3 +152,4 @@ export default function GlobalHeader() {
     </nav>
   );
 }
+
