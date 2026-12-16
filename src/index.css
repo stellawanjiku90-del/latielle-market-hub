@@ -5,42 +5,42 @@
 @layer base {
   :root {
     --background: 42 35% 97%;
-    --foreground: 164 28% 13%;
+    --foreground: 205 35% 18%;
     --card: 0 0% 100%;
-    --card-foreground: 164 28% 13%;
+    --card-foreground: 205 35% 18%;
     --popover: 0 0% 100%;
-    --popover-foreground: 164 28% 13%;
-    --primary: 158 48% 29%;
+    --popover-foreground: 205 35% 18%;
+    --primary: 211 55% 17%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 40 27% 93%;
-    --secondary-foreground: 164 28% 13%;
+    --secondary: 210 20% 94%;
+    --secondary-foreground: 211 55% 17%;
     --muted: 40 20% 93%;
     --muted-foreground: 164 12% 34%;
-    --accent: 38 58% 91%;
-    --accent-foreground: 32 60% 27%;
+    --accent: 38 42% 88%;
+    --accent-foreground: 35 40% 30%;
     --destructive: 0 70% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 38 16% 83%;
-    --input: 38 15% 77%;
-    --ring: 158 48% 29%;
-    --chart-1: 158 48% 29%;
-    --chart-2: 36 58% 48%;
+    --border: 210 16% 88%;
+    --input: 210 14% 80%;
+    --ring: 211 55% 17%;
+    --chart-1: 211 55% 17%;
+    --chart-2: 38 45% 60%;
     --chart-3: 222 18% 20%;
     --chart-4: 145 55% 42%;
     --chart-5: 0 70% 45%;
     --radius: 0.5rem;
-    --navy: 164 30% 14%;
-    --navy-light: 164 23% 22%;
+    --navy: 211 55% 17%;
+    --navy-light: 210 25% 22%;
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 164 28% 13%;
-    --sidebar-primary: 158 48% 29%;
+    --sidebar-primary: 211 55% 17%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 38 58% 91%;
-    --sidebar-accent-foreground: 32 60% 27%;
-    --sidebar-border: 38 16% 86%;
-    --sidebar-ring: 158 48% 29%;
-    --font-heading: "Aptos Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --font-body: "Aptos", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --sidebar-accent: 38 42% 88%;
+    --sidebar-accent-foreground: 35 40% 30%;
+    --sidebar-border: 210 16% 88%;
+    --sidebar-ring: 211 55% 17%;
+    --font-heading: "Times New Roman", Times, serif;
+    --font-body: "Times New Roman", Times, serif;
   }
 
   .dark {

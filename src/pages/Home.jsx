@@ -11,18 +11,18 @@ import ListingCard from "../components/ListingCard";
 const MARKETPLACE_PILLARS = [
   {
     icon: Search,
-    title: "Start with the right opportunity",
-    text: "Search by business, category, county or price and compare the public information before you enquire.",
+    title: "Find a business that fits",
+    text: "Search by name, type of business, county or price. Compare the details and contact the seller when you are ready.",
   },
   {
     icon: Store,
-    title: "Sell an established business",
-    text: "Create a listing with your business information, photos and supporting documents for review.",
+    title: "Put your business up for sale",
+    text: "Add a few details, photos and documents. We’ll guide you through each step before your listing goes live.",
   },
   {
     icon: Lock,
-    title: "Keep sensitive details private",
-    text: "Confidential information is shared through the platform only after the required access step and approval.",
+    title: "Share private details safely",
+    text: "Sensitive business information stays private and is shared only after the right checks.",
   },
 ];
 
@@ -52,9 +52,9 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-10">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Latest opportunities</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primary">Recently added</p>
               <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-bold tracking-tight text-foreground">Businesses for sale</h2>
-              <p className="mt-2 text-muted-foreground">Explore established businesses currently available on the marketplace.</p>
+              <p className="mt-2 text-muted-foreground">Browse businesses for sale across Kenya.</p>
             </div>
             <Link to="/browse">
               <Button variant="outline" className="gap-2 font-body">
@@ -90,8 +90,8 @@ export default function Home() {
               <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center">
                 <ShieldCheck className="h-6 w-6 text-primary" aria-hidden="true" />
               </div>
-              <h3 className="mt-5 font-heading text-xl font-semibold text-foreground">New listings are on the way.</h3>
-              <p className="mt-2 max-w-lg mx-auto text-muted-foreground">If you are selling an established business, you can start your listing and put it in front of interested buyers.</p>
+              <h3 className="mt-5 font-heading text-xl font-semibold text-foreground">No businesses are listed yet.</h3>
+              <p className="mt-2 max-w-lg mx-auto text-muted-foreground">If you own a business and want to sell, you can add it here. We’ll guide you through the steps.</p>
               <Link to="/login?role=seller">
                 <Button className="mt-6">List your business</Button>
               </Link>
@@ -105,10 +105,10 @@ export default function Home() {
       <section className="py-20 sm:py-24 bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mb-10">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">A clearer way to transact</p>
-            <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-bold tracking-tight text-foreground">Built around the decisions that matter.</h2>
+              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primary">Simple steps, clear details</p>
+            <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-bold tracking-tight text-foreground">Buying or selling starts with a conversation.</h2>
             <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-7">
-              LATIELLE MARKET HUB is designed to help buyers assess opportunities and give sellers a more structured way to present an established business.
+              Find a business, ask questions and speak with the seller in one place. Sellers can share their business with interested buyers.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -141,3 +141,4 @@ export default function Home() {
     </div>
   );
 }
+
