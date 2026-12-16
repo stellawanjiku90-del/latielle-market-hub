@@ -3,28 +3,9 @@ import { Link, Navigate } from "react-router-dom";
 import { api } from "@/api/apiClient";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ShieldCheck, Search, Store, Lock } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import HeroSection from "../components/HeroSection";
-import TrustSection from "../components/TrustSection";
 import ListingCard from "../components/ListingCard";
-
-const MARKETPLACE_PILLARS = [
-  {
-    icon: Search,
-    title: "Find a business that fits",
-    text: "Search by name, type of business, county or price. Compare the details and contact the seller when you are ready.",
-  },
-  {
-    icon: Store,
-    title: "Put your business up for sale",
-    text: "Add a few details, photos and documents. We’ll guide you through each step before your listing goes live.",
-  },
-  {
-    icon: Lock,
-    title: "Share private details safely",
-    text: "Sensitive business information stays private and is shared only after the right checks.",
-  },
-];
 
 export default function Home() {
   const { user, isLoadingAuth, authChecked, dashboardFor } = useAuth();
@@ -40,102 +21,34 @@ export default function Home() {
   }, [authChecked, isLoadingAuth, user]);
 
   if (!authChecked || isLoadingAuth) {
-    return <div className="min-h-[60vh] flex items-center justify-center" aria-label="Loading marketplace"><div className="h-8 w-8 rounded-full border-2 border-border border-t-primary animate-spin" /></div>;
+    return <div className="min-h-[40vh] flex items-center justify-center" aria-label="Loading"><div className="h-8 w-8 rounded-full border-2 border-border border-t-primary animate-spin" /></div>;
   }
   if (user) return <Navigate to={dashboardFor(user)} replace />;
 
   return (
     <div className="bg-background">
       <HeroSection />
-
-      <section className="py-20 sm:py-24">
+      <section className="py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-10">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primary">Recently added</p>
-              <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-bold tracking-tight text-foreground">Businesses for sale</h2>
-              <p className="mt-2 text-muted-foreground">Browse businesses for sale across Kenya.</p>
+              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground">Businesses for sale</h2>
+              <p className="mt-1 text-muted-foreground">Recent listings from across Kenya.</p>
             </div>
-            <Link to="/browse">
-              <Button variant="outline" className="gap-2 font-body">
-                Browse all businesses <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button variant="outline" asChild><Link to="/browse">Browse all <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
           </div>
-
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Loading businesses">
-              {[1, 2, 3].map((i) => <div key={i} className="rounded-2xl bg-muted animate-pulse h-72" />)}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Loading listings">
+              {[1, 2, 3].map((i) => <div key={i} className="rounded-xl bg-muted animate-pulse h-64" />)}
             </div>
-          ) : featured.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featured.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
-              {featured.length < 3 && (
-                <article className="rounded-2xl border border-dashed border-border bg-secondary/25 p-6 sm:p-7 flex flex-col justify-between min-h-[320px]">
-                  <div>
-                    <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <Search className="h-5 w-5 text-primary" aria-hidden="true" />
-                    </div>
-                    <h3 className="mt-5 font-heading text-xl font-semibold text-foreground">Looking for something specific?</h3>
-                    <p className="mt-2 text-sm text-muted-foreground leading-6">Use the full marketplace search to narrow opportunities by county, category and price.</p>
-                  </div>
-                  <Link to="/browse" className="mt-6">
-                    <Button variant="outline" className="gap-2">Browse all businesses <ArrowRight className="h-4 w-4" /></Button>
-                  </Link>
-                </article>
-              )}
-            </div>
+          ) : featured.length ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">{featured.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border bg-secondary/25 px-6 py-16 text-center">
-              <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-                <ShieldCheck className="h-6 w-6 text-primary" aria-hidden="true" />
-              </div>
-              <h3 className="mt-5 font-heading text-xl font-semibold text-foreground">No businesses are listed yet.</h3>
-              <p className="mt-2 max-w-lg mx-auto text-muted-foreground">If you own a business and want to sell, you can add it here. We’ll guide you through the steps.</p>
-              <Link to="/login?role=seller">
-                <Button className="mt-6">List your business</Button>
-              </Link>
+            <div className="rounded-xl border border-border bg-card px-5 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <p className="text-muted-foreground">No businesses are listed yet. If you’re selling, you can add yours.</p>
+              <Button asChild><Link to="/login?role=seller">List a business</Link></Button>
             </div>
           )}
-        </div>
-      </section>
-
-      <TrustSection />
-
-      <section className="py-20 sm:py-24 bg-card">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-10">
-              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primary">Simple steps, clear details</p>
-            <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-bold tracking-tight text-foreground">Buying or selling starts with a conversation.</h2>
-            <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-7">
-              Find a business, ask questions and speak with the seller in one place. Sellers can share their business with interested buyers.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {MARKETPLACE_PILLARS.map((item) => (
-              <article key={item.title} className="bg-background border border-border rounded-2xl p-6 shadow-sm">
-                <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <item.icon className="h-5 w-5 text-primary" aria-hidden="true" />
-                </div>
-                <h3 className="mt-5 font-heading text-lg font-semibold text-foreground">{item.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground leading-6">{item.text}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="py-20 sm:py-24 bg-primary text-primary-foreground">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary-foreground/80">Your next move</p>
-          <h2 className="mt-3 font-heading text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">Ready to buy or sell?</h2>
-          <p className="mt-5 max-w-2xl mx-auto text-base sm:text-lg leading-7 text-primary-foreground/90">
-            Search the marketplace if you are looking for an opportunity, or start a listing if you have an established business to sell.
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-            <Link to="/browse"><Button size="lg" variant="secondary" className="w-full sm:w-auto">Browse businesses</Button></Link>
-            <Link to="/login?role=seller"><Button size="lg" variant="outline" className="w-full sm:w-auto border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">Sell a business</Button></Link>
-          </div>
         </div>
       </section>
     </div>
