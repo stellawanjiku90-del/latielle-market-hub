@@ -3,7 +3,15 @@
   "short_name": "Latielle",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#198754",
-  "description": "Buy and sell established businesses across Kenya."
+  "background_color": "#fff8e9",
+  "theme_color": "#164232",
+  "description": "Buy and sell established businesses across Kenya.",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
