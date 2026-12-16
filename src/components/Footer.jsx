@@ -24,8 +24,8 @@ export default function Footer() {
             </a>
           </div>
 
-          {!user && (
-            <>
+          <>
+            {!user && (
               <div>
                 <h4 className="font-semibold text-sm mb-4">Platform</h4>
                 <div className="flex flex-col gap-3">
@@ -34,6 +34,7 @@ export default function Footer() {
                   <Link to="/sold-businesses" className="text-sm text-background/70 hover:text-background transition-colors">Sold businesses</Link>
                 </div>
               </div>
+            )}
               <div>
                 <h4 className="font-semibold text-sm mb-4">Information</h4>
                 <div className="flex flex-col gap-3">
@@ -42,8 +43,7 @@ export default function Footer() {
                   <Link to="/privacy-policy" className="text-sm text-background/70 hover:text-background transition-colors">Privacy Policy</Link>
                 </div>
               </div>
-            </>
-          )}
+          </>
         </div>
 
         <div className="border-t border-background/15 mt-10 pt-6 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
@@ -54,3 +54,4 @@ export default function Footer() {
     </footer>
   );
 }
+
