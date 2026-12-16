@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, SlidersHorizontal, X, LocateFixed } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import ListingCard from "../components/ListingCard";
 import PullToRefreshWrapper from "../components/PullToRefreshWrapper";
 import { KENYA_COUNTIES } from "../utils/kenyaLocations";
@@ -55,28 +55,28 @@ function FilterControls({ category, setCategory, county, setCounty, priceRange, 
       <div>
         <label className="text-xs font-medium text-muted-foreground font-body mb-1.5 block">Category</label>
         <Select value={category} onValueChange={setCategory}>
-          <SelectTrigger className="font-body"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="font-body" aria-label="Category"><SelectValue /></SelectTrigger>
           <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c} className="font-body">{c}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <div>
         <label className="text-xs font-medium text-muted-foreground font-body mb-1.5 block">County</label>
         <Select value={county} onValueChange={setCounty}>
-          <SelectTrigger className="font-body"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="font-body" aria-label="County"><SelectValue /></SelectTrigger>
           <SelectContent>{COUNTIES.map(c => <SelectItem key={c} value={c} className="font-body">{c}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <div>
         <label className="text-xs font-medium text-muted-foreground font-body mb-1.5 block">Price Range</label>
         <Select value={String(priceRange)} onValueChange={(v) => setPriceRange(Number(v))}>
-          <SelectTrigger className="font-body"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="font-body" aria-label="Price range"><SelectValue /></SelectTrigger>
           <SelectContent>{PRICE_RANGES.map((p, i) => <SelectItem key={i} value={String(i)} className="font-body">{p.label}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <div>
         <label className="text-xs font-medium text-muted-foreground font-body mb-1.5 block">Location Radius</label>
         <Select value={String(radius)} onValueChange={(v) => setRadius(Number(v))}>
-          <SelectTrigger className="font-body"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="font-body" aria-label="Location radius"><SelectValue /></SelectTrigger>
           <SelectContent>{RADIUS_OPTIONS.map((r, i) => <SelectItem key={i} value={String(i)} className="font-body">{r.label}</SelectItem>)}</SelectContent>
         </Select>
         {radius > 0 && (
@@ -184,7 +184,10 @@ export default function Browse() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-80 font-body">
-              <SheetHeader><SheetTitle>Filters</SheetTitle></SheetHeader>
+              <SheetHeader>
+                <SheetTitle>Filters</SheetTitle>
+                <SheetDescription>Choose a few details to narrow the results.</SheetDescription>
+              </SheetHeader>
               <div className="mt-6">
                 <FilterControls {...{ category, setCategory, county, setCounty, priceRange, setPriceRange, radius, setRadius, userLocation, onLocate: handleLocate, locating }} />
                 <Button className="w-full mt-6" onClick={() => setFiltersOpen(false)}>Apply Filters</Button>
