@@ -18,7 +18,7 @@ export default function Layout() {
       <main
         className="flex-1 page-transition"
         key={location.pathname}
-        style={{ paddingTop: "calc(1rem + env(safe-area-inset-top, 0px))" }}
+        style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}
       >
         <Outlet />
       </main>
