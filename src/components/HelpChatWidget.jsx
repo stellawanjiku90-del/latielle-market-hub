@@ -78,8 +78,10 @@ export default function HelpChatWidget() {
     } catch (error) {
       const message = error?.status === 429
         ? "There have been a few chat requests in a short time. Please wait a moment and try again."
-        : error?.status === 503
-          ? "LATIELLE Support is not connected right now. Please use “Talk to a person” below while the support connection is restored."
+        : error?.status === 503 && /credits/i.test(error?.message || "")
+          ? "AI support has run out of service credits. Please email the LATIELLE team or try again later."
+          : error?.status === 503
+            ? "LATIELLE Support is not connected right now. Please use “Talk to a person” below while the support connection is restored."
           : error?.status === 504
             ? "Support is taking longer than expected. Please try your question again."
             : `I can’t reach the support service right now. You can use “Talk to a person” below or email ${SUPPORT_EMAIL}.`;
