@@ -4,7 +4,7 @@ import { Shield } from "lucide-react";
 export default function Footer() {
   const year = new Date().getFullYear();
   return (
-    <footer className="bg-foreground text-background font-body">
+    <footer className="site-footer bg-foreground text-background font-body">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <Link to="/" className="inline-flex items-center gap-2 font-heading font-bold" aria-label="LATIELLE home">
