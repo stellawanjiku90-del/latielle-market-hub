@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
       }
       return response;
-    }).catch(async () => (await caches.match('/')) || (await caches.match('/index.html')) || Response.error()));
+    }).then(async (response) => response.ok ? response : ((await caches.match('/')) || (await caches.match('/index.html')) || response)).catch(async () => (await caches.match('/')) || (await caches.match('/index.html')) || Response.error()));
     return;
   }
 
