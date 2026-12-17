@@ -191,3 +191,11 @@ h1.font-heading, h2.font-heading, h3.font-heading {
 
 .font-body { font-family: var(--font-body); }
 
+
+
+/* Keep anchor targets visible below the fixed mobile header and footer navigation. */
+html { scroll-padding-top: calc(5rem + env(safe-area-inset-top, 0px)); }
+[id] { scroll-margin-top: calc(5rem + env(safe-area-inset-top, 0px)); }
+@media (max-width: 767px) {
+  .site-footer { padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+}
