@@ -1768,7 +1768,13 @@ app.post('/api/ai', optionalAuth, async (req,res,next)=>{
     }
     const data = await response.json().catch(()=>({}));
     if(!response.ok) {
-      console.error('OpenAI request failed', {status:response.status,error:data?.error?.message});
+      const providerMessage = String(data?.error?.message || '');
+      const providerCode = String(data?.error?.code || '');
+      if (providerCode === 'insufficient_quota' || /no credits remaining|insufficient quota/i.test(providerMessage)) {
+        console.warn('OpenAI support request blocked because the account has no API credits.', {status:response.status,code:providerCode || 'insufficient_quota'});
+        return res.status(503).json({error:'AI support is temporarily out of service credits. Please contact LATIELLE support or try again later.'});
+      }
+      console.error('OpenAI request failed', {status:response.status,code:providerCode || undefined,error:providerMessage});
       return res.status(502).json({error:'LATIELLE support is temporarily unavailable.'});
     }
     const answer = data.output_text || data.output?.flatMap((item)=>item.content||[]).filter((item)=>item.type==='output_text').map((item)=>item.text).join('\n') || '';
