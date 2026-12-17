@@ -20,7 +20,7 @@ export default function OfflineGate({ children }) {
       {!online && (
         <div className="sticky top-0 z-[10000] flex items-center justify-center gap-2 bg-foreground px-4 py-2 text-sm text-background">
           <WifiOff className="h-4 w-4" />
-          <span>You are offline. Saved pages remain available; payments, chat and account changes need a connection.</span>
+          <span>You are offline. The app shell is available; live listings, payments, chat and account changes need a connection.</span>
         </div>
       )}
       {children}
